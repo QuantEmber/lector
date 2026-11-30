@@ -29,7 +29,8 @@ object TextExtractor {
             "epub" -> extractEpub(bytes)
             "htm", "html", "xhtml" -> htmlToText(decodeText(bytes))
             "rtf" -> rtfToText(decodeText(bytes))
-            else -> decodeText(bytes) // txt/md/csv/log/json/xml
+            "md", "markdown" -> MarkdownText.toSpeakable(decodeText(bytes))
+            else -> decodeText(bytes) // txt/csv/log/json/xml
         }.trim()
 
     /**
@@ -186,6 +187,11 @@ object TextExtractor {
         var s = html
         // Drop script/style bodies entirely.
         s = s.replace(Regex("""<(script|style)\b[^>]*>.*?</\1>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), " ")
+        // Footnote markers (#4): a reference glued to the sentence ("bed.1 Then") makes TTS
+        // read "bed point one then". Drop the marker, keep everything else.
+        s = s.replace(NOTEREF_LINK, "")
+        s = s.replace(MARKER_LINK, "")
+        s = s.replace(SUP_WRAPPED_LINK, "")
         // Block-level tags become paragraph/line breaks so sentences don't fuse.
         s = s.replace(Regex("""</(p|div|h[1-6]|li|br|tr|section|article|blockquote)\s*>""", RegexOption.IGNORE_CASE), "\n")
         s = s.replace(Regex("""<br\b[^>]*/?>""", RegexOption.IGNORE_CASE), "\n")
@@ -194,27 +200,54 @@ object TextExtractor {
         s = s.replace(Regex("""<[^>]+>"""), "")
         s = decodeEntities(s)
         // Collapse runs of spaces/tabs; keep paragraph breaks; trim each line.
-        s = s.replace(Regex("""[ \t]+"""), " ")
+        s = s.replace(Regex("""[ \t\u00A0\u2002\u2003\u2009\u202F]+"""), " ")
         s = s.lineSequence().joinToString("\n") { it.trim() }
         s = s.replace(Regex("""\n{3,}"""), "\n\n")
         return s.trim()
     }
 
-    private fun decodeEntities(text: String): String =
-        text.replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&apos;", "'")
-            .replace("&nbsp;", " ")
-            .replace("&mdash;", "—")
-            .replace("&ndash;", "–")
-            .replace("&hellip;", "…")
-            .replace("&rsquo;", "'")
-            .replace("&lsquo;", "'")
-            .replace("&ldquo;", "“")
-            .replace("&rdquo;", "”")
+    // A short marker: "1", "12", "[3]", "(4)", "*", "†", "a" (with optional <sup> wrapping).
+    private const val MARKER = """\s*(?:<sup\b[^>]*>)?\s*[\[(]?(?:\d{1,3}|[*†‡§¶]{1,3}|[a-z])[\])]?\s*(?:</sup>)?\s*"""
+    private val OPTS = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    /** EPUB 3 / DPUB-ARIA note references, whatever their visible text. */
+    private val NOTEREF_LINK = Regex(
+        """<a\b[^>]*(?:epub:type|role)\s*=\s*["'][^"']*noteref[^"']*["'][^>]*>.*?</a>""", OPTS,
+    )
+    /** A link to a fragment (#…) whose only visible text is a footnote marker. */
+    private val MARKER_LINK = Regex("""<a\b[^>]*href\s*=\s*["'][^"']*#[^"']*["'][^>]*>$MARKER</a>""", OPTS)
+    /** <sup> holding only such a link: <sup><a href="#n1">[1]</a></sup>. */
+    private val SUP_WRAPPED_LINK = Regex("""<sup\b[^>]*>\s*<a\b[^>]*>$MARKER</a>\s*</sup>""", OPTS)
+
+    /**
+     * Decode character references in ONE pass, so "&amp;#160;" yields the literal text
+     * "&#160;" instead of being decoded twice (#7). Numeric references of any value are
+     * decoded (decimal and hex); unknown named ones are left as written.
+     */
+    internal fun decodeEntities(text: String): String =
+        ENTITY.replace(text) { m ->
+            val body = m.groupValues[1]
+            when {
+                body.startsWith("#x", ignoreCase = true) -> codePoint(body.substring(2).toIntOrNull(16))
+                body.startsWith("#") -> codePoint(body.substring(1).toIntOrNull())
+                else -> NAMED[body]
+            } ?: m.value
+        }
+
+    private val ENTITY = Regex("""&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});""")
+
+    private fun codePoint(cp: Int?): String? =
+        if (cp != null && cp in 1..0x10FFFF && cp !in 0xD800..0xDFFF) String(Character.toChars(cp)) else null
+
+    private val NAMED = mapOf(
+        "amp" to "&", "lt" to "<", "gt" to ">", "quot" to "\"", "apos" to "'",
+        "nbsp" to " ", "ensp" to " ", "emsp" to " ", "thinsp" to " ", "shy" to "", "zwnj" to "", "zwj" to "",
+        "mdash" to "—", "ndash" to "–", "hellip" to "…", "bull" to "•", "middot" to "·",
+        "rsquo" to "’", "lsquo" to "‘", "ldquo" to "“", "rdquo" to "”", "laquo" to "«", "raquo" to "»",
+        "copy" to "©", "reg" to "®", "trade" to "™", "deg" to "°", "times" to "×", "divide" to "÷",
+        "frac12" to "½", "frac14" to "¼", "frac34" to "¾", "eacute" to "é", "egrave" to "è", "agrave" to "à",
+        "ccedil" to "ç", "uuml" to "ü", "ouml" to "ö", "auml" to "ä", "szlig" to "ß", "ntilde" to "ñ",
+    )
+
 
     /** Convenience for stream callers. */
     fun extract(fileName: String, input: InputStream): String =
