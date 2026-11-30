@@ -59,6 +59,9 @@ object MarkdownText {
             .joinToString("")
     }
 
+    // Spans are length-bounded ({1,300} etc.): a long line of unmatched markers must cost
+    // linear time, not quadratic. Real emphasis and link text are far shorter.
+
     // Private Use Area block used as a placeholder for escaped ASCII punctuation.
     private const val ESCAPE_BASE = 0xE000
 
@@ -75,14 +78,14 @@ object MarkdownText {
     private val TASK_BOX = Regex("""^\[[ xX]]\s+""")
 
     private val ESCAPE = Regex("""\\([\\`*_{}\[\]()#+\-.!|~>])""")
-    private val IMAGE = Regex("""!\[([^\]]*)]\([^)]*\)""")
-    private val LINK = Regex("""\[([^\]^][^\]]*)]\([^)]*\)""")
-    private val REF_LINK = Regex("""\[([^\]^][^\]]*)]\[[^\]]*]""")
+    private val IMAGE = Regex("""!\[([^\]]{0,500})]\([^)]{0,2000}\)""")
+    private val LINK = Regex("""\[([^\]^][^\]]{0,500})]\([^)]{0,2000}\)""")
+    private val REF_LINK = Regex("""\[([^\]^][^\]]{0,500})]\[[^\]]{0,200}]""")
     private val FOOTNOTE_REF = Regex("""\[\^[^\]]+]""")
-    private val CODE = Regex("""`+([^`]+?)`+""")
-    private val BOLD_STAR = Regex("""\*\*(?=\S)(.+?)(?<=\S)\*\*""")
-    private val BOLD_UNDER = Regex("""(?<!\w)__(?=\S)(.+?)(?<=\S)__(?!\w)""")
-    private val STRIKE = Regex("""~~(?=\S)(.+?)(?<=\S)~~""")
-    private val ITALIC_STAR = Regex("""(?<![\w*])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![\w*])""")
-    private val ITALIC_UNDER = Regex("""(?<!\w)_(?=[^\s_])(.+?)(?<=[^\s_])_(?!\w)""")
+    private val CODE = Regex("""`{1,3}([^`]{1,500}?)`{1,3}""")
+    private val BOLD_STAR = Regex("""\*\*(?=\S)(.{1,300}?)(?<=\S)\*\*""")
+    private val BOLD_UNDER = Regex("""(?<!\w)__(?=\S)(.{1,300}?)(?<=\S)__(?!\w)""")
+    private val STRIKE = Regex("""~~(?=\S)(.{1,300}?)(?<=\S)~~""")
+    private val ITALIC_STAR = Regex("""(?<![\w*])\*(?=[^\s*])(.{1,300}?)(?<=[^\s*])\*(?![\w*])""")
+    private val ITALIC_UNDER = Regex("""(?<!\w)_(?=[^\s_])(.{1,300}?)(?<=[^\s_])_(?!\w)""")
 }

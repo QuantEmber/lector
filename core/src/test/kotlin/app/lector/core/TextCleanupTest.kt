@@ -144,4 +144,22 @@ class TextCleanupTest {
         val s = "Keep **this** exactly."
         assertEquals(s, TextExtractor.extract("notes.txt", s.toByteArray()))
     }
+
+    // ── Hostile input must stay fast (regex backtracking guard) ─────────────────
+
+    @Test(timeout = 3000)
+    fun `unclosed noteref links in a large chapter finish quickly`() {
+        val html = "<p>" + "word <a epub:type=\"noteref\" href=\"#n\">".repeat(20_000) + "</p>"
+        TextExtractor.htmlToText(html)
+    }
+
+    @Test(timeout = 3000)
+    fun `long markdown line full of unmatched emphasis finishes quickly`() {
+        md("**a ".repeat(50_000) + "\n" + "*b _c ~~d ".repeat(30_000))
+    }
+
+    @Test(timeout = 3000)
+    fun `huge anchor tag finishes quickly`() {
+        TextExtractor.htmlToText("<a " + "x".repeat(200_000) + " href=\"#n\">1</a>")
+    }
 }

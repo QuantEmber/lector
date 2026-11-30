@@ -209,14 +209,16 @@ object TextExtractor {
     // A short marker: "1", "12", "[3]", "(4)", "*", "†", "a" (with optional <sup> wrapping).
     private const val MARKER = """\s*(?:<sup\b[^>]*>)?\s*[\[(]?(?:\d{1,3}|[*†‡§¶]{1,3}|[a-z])[\])]?\s*(?:</sup>)?\s*"""
     private val OPTS = setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    // Every span below is length-bounded: an unclosed tag in a large chapter must cost a
+    // fixed amount of work per position, not a scan to the end of the document.
     /** EPUB 3 / DPUB-ARIA note references, whatever their visible text. */
     private val NOTEREF_LINK = Regex(
-        """<a\b[^>]*(?:epub:type|role)\s*=\s*["'][^"']*noteref[^"']*["'][^>]*>.*?</a>""", OPTS,
+        """<a\b[^>]{0,1000}?(?:epub:type|role)\s*=\s*["'][^"'>]{0,200}noteref[^"'>]{0,200}["'][^>]{0,1000}>.{0,200}?</a>""", OPTS,
     )
     /** A link to a fragment (#…) whose only visible text is a footnote marker. */
-    private val MARKER_LINK = Regex("""<a\b[^>]*href\s*=\s*["'][^"']*#[^"']*["'][^>]*>$MARKER</a>""", OPTS)
+    private val MARKER_LINK = Regex("""<a\b[^>]{0,1000}?href\s*=\s*["'][^"'>]{0,1000}#[^"'>]{0,1000}["'][^>]{0,1000}>$MARKER</a>""", OPTS)
     /** <sup> holding only such a link: <sup><a href="#n1">[1]</a></sup>. */
-    private val SUP_WRAPPED_LINK = Regex("""<sup\b[^>]*>\s*<a\b[^>]*>$MARKER</a>\s*</sup>""", OPTS)
+    private val SUP_WRAPPED_LINK = Regex("""<sup\b[^>]{0,1000}>\s*<a\b[^>]{0,1000}>$MARKER</a>\s*</sup>""", OPTS)
 
     /**
      * Decode character references in ONE pass, so "&amp;#160;" yields the literal text
