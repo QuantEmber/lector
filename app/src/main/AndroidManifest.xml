@@ -13,8 +13,17 @@
         </intent>
     </queries>
 
+    <!-- Backup is OFF, and that is part of the promise above, not a detail.
+         allowBackup defaults to TRUE: leaving it unset (or set true, as it was until
+         v0.7.3) hands the library catalog, resume positions and any pasted text to
+         Android Auto Backup, which uploads them to the user's Google Drive. An app
+         whose headline is "zero network" would have been shipping user reading history
+         off-device via a platform default nobody chose. dataExtractionRules covers the
+         Android 12+ paths (cloud backup AND device-to-device transfer) that
+         allowBackup alone no longer governs. -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Lector"

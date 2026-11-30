@@ -57,18 +57,33 @@ class DocumentImporter(context: Context) {
             )
         } ?: return@withContext ImportResult.Failed("Couldn’t open that file.")
 
-        val text = stream.use { s ->
+        // The up-front size check above is advisory: fileSize() returns null whenever the
+        // SAF provider omits OpenableColumns.SIZE (common for cloud and virtual files),
+        // and the cap was then skipped entirely while readBytes() pulled the whole file
+        // into memory. Enforcing the limit on the STREAM covers every extraction path —
+        // PDF included — whether or not the provider told us the size.
+        val outcome = stream.use { s ->
             runCatching {
+                val capped = CappedInputStream(s, MAX_BYTES)
                 when {
-                    ext == "pdf" -> pdf.extract(s)
-                    TextExtractor.isSupported(name) -> TextExtractor.extract(name, s.readBytes())
+                    ext == "pdf" -> pdf.extract(capped)
+                    TextExtractor.isSupported(name) -> TextExtractor.extract(name, capped.readBytes())
                     else -> {
-                        val bytes = s.readBytes()
-                        if (TextExtractor.looksLikeText(bytes)) bytes.toString(Charsets.UTF_8) else null
+                        val bytes = capped.readBytes()
+                        // Decode by BOM, not by assumption: looksLikeText() accepts
+                        // UTF-16/32 on their BOM, so decoding as UTF-8 here produced
+                        // mojibake for exactly the files the sniffer just admitted.
+                        if (TextExtractor.looksLikeText(bytes)) TextExtractor.decodeText(bytes) else null
                     }
                 }
-            }.getOrNull()
+            }
         }
+        if (outcome.exceptionOrNull() is FileTooLargeException) {
+            return@withContext ImportResult.Failed(
+                "This file is too large to read on-device (limit ${MAX_BYTES / (1024 * 1024)} MB).",
+            )
+        }
+        val text = outcome.getOrNull()
 
         when {
             text == null -> ImportResult.Failed(
@@ -147,4 +162,38 @@ class DocumentImporter(context: Context) {
         const val MAX_DEPTH = 8
         const val MAX_BYTES = 40L * 1024 * 1024 // 40 MB
     }
+}
+
+/** Thrown by [CappedInputStream] once a stream exceeds its byte limit. */
+private class FileTooLargeException : java.io.IOException("stream exceeded size cap")
+
+/**
+ * Fails fast once more than [limit] bytes have been read.
+ *
+ * This is the enforcement the up-front `OpenableColumns.SIZE` check cannot provide:
+ * a provider that does not report a size left the cap unchecked, so a multi-gigabyte
+ * file was read wholly into memory and the app died with an OOM rather than a message.
+ * Bounding the stream makes the limit true for every caller, including the PDF path
+ * that never went through readBytes() at all.
+ */
+private class CappedInputStream(inner: java.io.InputStream, private val limit: Long) :
+    java.io.FilterInputStream(inner) {
+
+    private var seen = 0L
+
+    private fun count(n: Int): Int {
+        if (n > 0) {
+            seen += n
+            if (seen > limit) throw FileTooLargeException()
+        }
+        return n
+    }
+
+    override fun read(): Int {
+        val b = super.read()
+        if (b >= 0) count(1)
+        return b
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int = count(super.read(b, off, len))
 }

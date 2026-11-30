@@ -27,10 +27,41 @@ object TextExtractor {
     fun extract(fileName: String, bytes: ByteArray): String =
         when (extensionOf(fileName)) {
             "epub" -> extractEpub(bytes)
-            "htm", "html", "xhtml" -> htmlToText(bytes.toString(Charsets.UTF_8))
-            "rtf" -> rtfToText(bytes.toString(Charsets.UTF_8))
-            else -> bytes.toString(Charsets.UTF_8) // txt/md/csv/log/json/xml → UTF-8 text
+            "htm", "html", "xhtml" -> htmlToText(decodeText(bytes))
+            "rtf" -> rtfToText(decodeText(bytes))
+            else -> decodeText(bytes) // txt/md/csv/log/json/xml
         }.trim()
+
+    /**
+     * Decode using the byte-order mark when one is present, UTF-8 otherwise.
+     *
+     * [looksLikeText] admits UTF-16/UTF-32 on the strength of their BOM — but every
+     * decode site used to assume UTF-8 unconditionally, so those files were accepted
+     * and then turned into mojibake full of NULs. The sniffer was widened without
+     * widening the decoder, which converted a clean rejection into silent corruption.
+     * The two must agree; this is the half that was missing.
+     *
+     * Order matters: the UTF-32LE BOM (FF FE 00 00) begins with the UTF-16LE BOM
+     * (FF FE), so UTF-32LE must be tested first or every UTF-32LE file decodes as
+     * UTF-16LE. The BOM itself is stripped — it is metadata, not content.
+     */
+    fun decodeText(bytes: ByteArray): String {
+        fun at(i: Int) = if (i < bytes.size) bytes[i].toInt() and 0xFF else -1
+        // UTF-32 is not guaranteed on every Android charset provider; fall back rather
+        // than throw, since a garbled book still beats an unreadable one.
+        fun decode(offset: Int, charsetName: String): String =
+            runCatching { String(bytes, offset, bytes.size - offset, charset(charsetName)) }
+                .getOrElse { bytes.toString(Charsets.UTF_8) }
+
+        return when {
+            at(0) == 0x00 && at(1) == 0x00 && at(2) == 0xFE && at(3) == 0xFF -> decode(4, "UTF-32BE")
+            at(0) == 0xFF && at(1) == 0xFE && at(2) == 0x00 && at(3) == 0x00 -> decode(4, "UTF-32LE")
+            at(0) == 0xEF && at(1) == 0xBB && at(2) == 0xBF -> decode(3, "UTF-8")
+            at(0) == 0xFE && at(1) == 0xFF -> decode(2, "UTF-16BE")
+            at(0) == 0xFF && at(1) == 0xFE -> decode(2, "UTF-16LE")
+            else -> bytes.toString(Charsets.UTF_8)
+        }
+    }
 
     /**
      * Heuristic for the "read any machine text file" goal: accept bytes that decode

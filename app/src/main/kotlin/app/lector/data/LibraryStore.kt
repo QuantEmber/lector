@@ -1,6 +1,7 @@
 package app.lector.data
 
 import android.content.Context
+import android.util.Log
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+
+private const val TAG = "LectorLibrary"
 
 /** One book in the persistent library. [sentenceIndex] is filled from the resume store. */
 data class LibraryEntry(
@@ -62,6 +65,11 @@ class LibraryStore(context: Context) {
                             lastOpened = o.optLong("lastOpened"),
                         )
                     }
+                }.onFailure {
+                    // Do not fail silently: an unreadable catalog and an empty catalog
+                    // look identical to the user, and that ambiguity is how the old
+                    // non-atomic write hid total data loss.
+                    Log.w(TAG, "library catalog unreadable — starting from empty", it)
                 }.getOrNull().orEmpty()
             }
             _entries.value = parsed
@@ -128,7 +136,21 @@ class LibraryStore(context: Context) {
                         .put("lastOpened", e.lastOpened),
                 )
             }
-            runCatching { file.writeText(JSONObject().put("entries", arr).toString()) }
+            // ATOMIC WRITE. writeText() truncates first, so an interruption mid-write
+            // (process death, storage full) leaves a half-written file — and load()'s
+            // runCatching then swallows the parse failure and returns an EMPTY list, so
+            // the user's entire library silently disappears. Writing to a sibling temp
+            // file and renaming makes the catalog either the old complete one or the new
+            // complete one, never a truncated hybrid: rename within a directory is atomic.
+            val payload = JSONObject().put("entries", arr).toString()
+            val tmp = file.resolveSibling("${file.name}.tmp")
+            runCatching {
+                tmp.writeText(payload)
+                check(tmp.renameTo(file)) { "rename ${tmp.name} -> ${file.name} failed" }
+            }.onFailure { e ->
+                Log.w(TAG, "library commit failed; catalog left at its previous contents", e)
+                runCatching { tmp.delete() }
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package app.lector
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -59,8 +60,15 @@ class ReaderViewModel(
     private val importer = DocumentImporter(application)
     private val library = LibraryStore(application)
 
+    // Same private prefs file the voice choice already lives in. Speed used to exist only
+    // in UI state, so it reset to 1.0x whenever the process died.
+    private val prefs = application.getSharedPreferences("lector_prefs", Context.MODE_PRIVATE)
+
     private val _uiState = MutableStateFlow(
-        ReaderUiState(currentSentence = savedState[KEY_SENTENCE] ?: 0),
+        ReaderUiState(
+            currentSentence = savedState[KEY_SENTENCE] ?: 0,
+            speed = prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(MIN_SPEED, MAX_SPEED),
+        ),
     )
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
@@ -210,6 +218,7 @@ class ReaderViewModel(
     fun setSpeed(speed: Float) {
         val state = _uiState.value
         _uiState.update { it.copy(speed = speed) }
+        prefs.edit().putFloat(KEY_SPEED, speed).apply()
         if (state.isPlaying && state.document != null) engine.speak(state.document, state.currentSentence, speed)
     }
 
@@ -249,5 +258,9 @@ class ReaderViewModel(
     private companion object {
         const val KEY_SENTENCE = "lector.currentSentence"
         const val RESUME_STEP = 10
+        const val KEY_SPEED = "lector.speed"
+        // Clamp a stored value so a corrupt/edited pref can't produce silent or absurd speech.
+        const val MIN_SPEED = 0.5f
+        const val MAX_SPEED = 3.0f
     }
 }

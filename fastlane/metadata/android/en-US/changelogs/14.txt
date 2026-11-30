@@ -1,0 +1,7 @@
+* Remembers your reading speed after the app closes
+* Keeps the screen on while reading aloud (no permission needed)
+* Privacy: Android cloud backup is now disabled — your library and text never leave the device
+* Safer library saving: an interrupted save can no longer erase your library
+* Correctly reads UTF-16/UTF-32 text files (byte-order mark)
+* The 40 MB file-size limit is now enforced for every file, including PDFs
+Still private, offline, zero permissions.

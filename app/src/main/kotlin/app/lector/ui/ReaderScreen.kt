@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -79,6 +81,28 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     val state by viewModel.uiState.collectAsState()
     var showVoices by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+
+    // Hold the screen awake while audio is actually playing. Without this the
+    // display times out mid-chapter and the lock screen puts the transport
+    // controls behind an unlock — the reading keeps going, but you can't reach
+    // pause without authenticating.
+    //
+    // Scoped to isPlaying, NOT to "the reader is open": pause and the normal
+    // timeout returns immediately, so the cost is bounded by real listening
+    // time. The sleep timer stopping playback releases it for free.
+    //
+    // FLAG_KEEP_SCREEN_ON is a WINDOW flag and needs no permission — which is
+    // why it, and not PowerManager.WakeLock, is the right tool here. WAKE_LOCK
+    // is auto-granted and never prompts, so it looks free, but it would still
+    // appear in Lector's permission listing and quietly falsify the manifest's
+    // "Lector requests NO permissions". It also cannot leak: the flag is
+    // released by onDispose and again by the framework when the window loses
+    // focus, whereas an unreleased WakeLock keeps the device awake until reboot.
+    val view = LocalView.current
+    DisposableEffect(state.isPlaying) {
+        view.keepScreenOn = state.isPlaying
+        onDispose { view.keepScreenOn = false }
+    }
 
     // Reader page state, lifted so the reading pane and the bottom controls agree.
     var pages by remember(state.document) { mutableStateOf<List<IntRange>>(emptyList()) }
