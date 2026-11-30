@@ -19,4 +19,4 @@ _Last updated: 2026-07-05_
 Because Lector collects and transmits nothing, there is no data to access, correct,
 export, or delete beyond uninstalling the app.
 
-**Contact:** meridianunlimited@protonmail.com
+**Contact:** open an issue at https://github.com/QuantEmber/lector/issues
