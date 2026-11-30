@@ -166,6 +166,38 @@ class ReaderViewModel(
         }
     }
 
+    /**
+     * Picker returned one or more files. One → open and read it (unchanged behaviour).
+     * Several → add them all to the library and show it, like a folder scan.
+     */
+    fun openUris(uris: List<Uri>) {
+        when (uris.size) {
+            0 -> Unit
+            1 -> openUri(uris[0])
+            else -> viewModelScope.launch {
+                engine.stop()
+                val items = withContext(Dispatchers.IO) {
+                    uris.mapNotNull { uri ->
+                        val name = importer.nameOf(uri)
+                        if (!importer.isSupported(name)) return@mapNotNull null
+                        importer.rememberFile(uri) // survive reboot, like single-file opens
+                        Triple(uri.toString(), name, name.substringAfterLast('.', ""))
+                    }
+                }
+                library.addDiscovered(items, System.currentTimeMillis())
+                val skipped = uris.size - items.size
+                _uiState.update {
+                    it.copy(
+                        screen = Screen.LIBRARY,
+                        document = null,
+                        scanMessage = "Added ${items.size} document(s) to your library." +
+                            if (skipped > 0) " Skipped $skipped unsupported file(s)." else "",
+                    )
+                }
+            }
+        }
+    }
+
     // ── Folder library ────────────────────────────────────────────────────────
 
     fun chooseFolder(treeUri: Uri) {

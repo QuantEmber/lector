@@ -1,3 +1,4 @@
+* Pick several files at once in the file picker (long-press to multi-select) — they are added to your library
 * Remembers your reading speed after the app closes
 * Keeps the screen on while reading aloud (no permission needed)
 * Privacy: Android cloud backup is now disabled — your library and text never leave the device

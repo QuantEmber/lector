@@ -145,6 +145,10 @@ class DocumentImporter(context: Context) {
         return null
     }
 
+    /** File name to show in the library (picker display name; falls back to the URI tail). */
+    fun nameOf(uri: Uri): String =
+        displayName(uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Document"
+
     private fun displayName(uri: Uri): String? {
         appContext.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->

@@ -108,8 +108,9 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
     var pages by remember(state.document) { mutableStateOf<List<IntRange>>(emptyList()) }
     var scrub by remember(state.document) { mutableStateOf<Float?>(null) }
 
-    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let(viewModel::openUri)
+    // Multi-select picker: tap one file to read it, or long-press to select several.
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.openUris(uris)
     }
     val openFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let(viewModel::chooseFolder)
