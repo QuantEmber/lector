@@ -47,8 +47,12 @@ object MarkdownText {
         s = LINK.replace(s, "$1")
         s = REF_LINK.replace(s, "$1")
         s = FOOTNOTE_REF.replace(s, "")
-        s = CODE.replace(s, "$1")
-        repeat(2) { // twice, for nesting like ***both*** or **bold _and italic_**
+        if (s.length <= LONG_LINE) s = CODE.replace(s, "$1")
+        if (s.length > LONG_LINE) {
+            // A single enormous line (minified or hostile input): pair-matching would cost
+            // far more than it is worth, so just drop the paired markers in one pass.
+            s = s.replace("**", "").replace("__", "").replace("~~", "").replace("`", "")
+        } else repeat(2) { // twice, for nesting like ***both*** or **bold _and italic_**
             s = BOLD_STAR.replace(s, "$1")
             s = BOLD_UNDER.replace(s, "$1")
             s = STRIKE.replace(s, "$1")
@@ -61,6 +65,9 @@ object MarkdownText {
 
     // Spans are length-bounded ({1,300} etc.): a long line of unmatched markers must cost
     // linear time, not quadratic. Real emphasis and link text are far shorter.
+
+    /** Lines longer than this skip pair-matching (see [inline]); real paragraphs are far shorter. */
+    private const val LONG_LINE = 20_000
 
     // Private Use Area block used as a placeholder for escaped ASCII punctuation.
     private const val ESCAPE_BASE = 0xE000

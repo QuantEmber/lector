@@ -158,6 +158,13 @@ class TextCleanupTest {
         md("**a ".repeat(50_000) + "\n" + "*b _c ~~d ".repeat(30_000))
     }
 
+    @Test
+    fun `a very long ordinary line still loses its bold markers`() {
+        val out = md("**bold** word ".repeat(3_000)) // ~42,000 chars on one line
+        assertFalse(out.contains("*"))
+        assertTrue(out.startsWith("bold word bold word"))
+    }
+
     @Test(timeout = 3000)
     fun `huge anchor tag finishes quickly`() {
         TextExtractor.htmlToText("<a " + "x".repeat(200_000) + " href=\"#n\">1</a>")

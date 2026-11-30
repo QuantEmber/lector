@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +69,7 @@ import app.lector.ReaderViewModel
 import app.lector.Screen
 import app.lector.core.Sentence
 import app.lector.data.LibraryEntry
+import app.lector.data.LibrarySort
 import app.lector.speech.EngineStatus
 import app.lector.speech.VoiceOption
 import kotlinx.coroutines.yield
@@ -158,7 +160,10 @@ fun ReaderScreen(viewModel: ReaderViewModel) {
                     modifier = modifier,
                 )
             }
-            Screen.LIBRARY -> LibraryScreen(state, { viewModel.openUri(Uri.parse(it.uri)) }, { openFolder.launch(null) }, modifier)
+            Screen.LIBRARY -> LibraryScreen(
+                state, { viewModel.openUri(Uri.parse(it.uri)) }, { openFolder.launch(null) },
+                viewModel::setLibrarySort, viewModel::setLibraryQuery, modifier,
+            )
             Screen.HOME -> HomeScreen(
                 state = state,
                 onListen = viewModel::setPastedText,
@@ -455,11 +460,15 @@ private fun LibraryScreen(
     state: ReaderUiState,
     onOpen: (LibraryEntry) -> Unit,
     onAddFolder: () -> Unit,
+    onSort: (LibrarySort) -> Unit,
+    onQuery: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shown = state.shownLibrary
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text("Library (${state.library.size})", style = MaterialTheme.typography.titleMedium)
+            val count = if (state.libraryQuery.isBlank()) "${state.library.size}" else "${shown.size} of ${state.library.size}"
+            Text("Library ($count)", style = MaterialTheme.typography.titleMedium)
             OutlinedButton(onClick = onAddFolder) { Text("Add folder") }
         }
         state.scanMessage?.let {
@@ -469,8 +478,41 @@ private fun LibraryScreen(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (state.library.size > 1) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = state.libraryQuery,
+                onValueChange = onQuery,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Search titles or type (epub, pdf…)") },
+                trailingIcon = {
+                    if (state.libraryQuery.isNotEmpty()) TextButton(onClick = { onQuery("") }) { Text("Clear") }
+                },
+            )
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LibrarySort.entries.forEach { sort ->
+                    FilterChip(
+                        selected = state.librarySort == sort,
+                        onClick = { onSort(sort) },
+                        label = { Text(sort.label) },
+                        // Selected state is never colour-only: a check mark marks it too.
+                        leadingIcon = if (state.librarySort == sort) ({ Text("✓") }) else null,
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
-        if (state.library.isEmpty() && !state.scanning) {
+        if (state.library.isNotEmpty() && shown.isEmpty()) {
+            Text(
+                "No books match “${state.libraryQuery.trim()}”.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (state.library.isEmpty() && !state.scanning) {
             Text(
                 "Your library is empty. Tap “Add folder” to scan a folder of books; " +
                     "Lector remembers everything it finds.",
@@ -479,7 +521,7 @@ private fun LibraryScreen(
             )
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(state.library, key = { it.uri }) { entry ->
+                items(shown, key = { it.uri }) { entry ->
                     EntryRow(entry) { onOpen(entry) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }

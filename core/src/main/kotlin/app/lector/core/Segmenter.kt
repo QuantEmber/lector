@@ -20,8 +20,7 @@ import java.util.Locale
  *    abbreviations can never fuse a whole document into one sentence.
  *  - The hard-split step guarantees no sentence exceeds [maxSpeakChars]. Android
  *    TextToSpeech silently rejects text longer than getMaxSpeechInputLength()
- *    (4000) — an unpunctuated paste would otherwise be dropped without a sound
- *.
+ *    (4000) — an unpunctuated paste would otherwise be dropped without a sound.
  */
 class Segmenter(
     private val locale: Locale = Locale.getDefault(),

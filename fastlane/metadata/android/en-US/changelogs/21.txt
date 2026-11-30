@@ -1,7 +1,8 @@
-* Markdown files: formatting marks (**, #, links) are no longer read aloud
-* EPUB: codes like &#160; are no longer read aloud, and footnote numbers no longer run sentences together
+* Library: search, and sort by title, last opened, date added or type
+* Markdown: formatting marks (**, #, links) are no longer read aloud
+* EPUB: codes like &#160; are no longer read aloud; footnote numbers no longer run sentences together
 * Pick several files at once in the file picker
-* Remembers your reading speed; keeps the screen on while reading
-* Android cloud backup is off: your library never leaves the device
-* Safer library saving; reads UTF-16/UTF-32 text files
+* Remembers reading speed; keeps the screen on while reading
+* Cloud backup is off: your library never leaves the device
+* Safer library saving; UTF-16/32 files
 Still private, offline, zero permissions.

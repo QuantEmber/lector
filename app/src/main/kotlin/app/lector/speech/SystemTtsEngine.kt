@@ -31,12 +31,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * SherpaTTS) get word-level karaoke for free.
  *
  * Robustness:
- *  - Generation token in every utterance id (W1): callbacks from a superseded
+ *  - Generation token in every utterance id: callbacks from a superseded
  *    speak() are dropped, so a straggling onDone can't stomp fresh state.
- *  - Audio focus + ACTION_AUDIO_BECOMING_NOISY (E4): we duck out of others'
+ *  - Audio focus + ACTION_AUDIO_BECOMING_NOISY: we duck out of others'
  *    audio politely and stop when headphones are unplugged, so a private article
  *    never blares from the speaker.
- *  - INITIALIZING/READY/FAILED status (E2): a missing/failed engine surfaces to
+ *  - INITIALIZING/READY/FAILED status: a missing/failed engine surfaces to
  *    the UI instead of hanging on "Preparing…".
  *  - [finished] fires only on natural completion, distinguishing it from stop().
  *
@@ -72,7 +72,7 @@ class SystemTtsEngine(
     @Volatile private var generation = 0
     @Volatile private var lastQueuedIndex = -1
 
-    // Windowed playback state (fixes the large-document ANR — see CRASH_DIAGNOSIS_v0.3):
+    // Windowed playback state (fixes the large-document ANR):
     // enqueue only WINDOW sentences ahead and refill one on each onDone, so speak()/
     // seek() cost O(window) binder calls, never O(document).
     //
@@ -317,7 +317,7 @@ class SystemTtsEngine(
     }
 
     private fun handleError(utteranceId: String?) {
-        // Any error on the current generation ends playback cleanly (W2): no
+        // Any error on the current generation ends playback cleanly: no
         // stuck "Pause". Treat as a stop rather than a silent hang.
         if (sentenceIndexOfAnyType(utteranceId) != null) {
             _speaking.value = false

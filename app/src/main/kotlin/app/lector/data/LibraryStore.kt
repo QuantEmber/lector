@@ -32,8 +32,8 @@ data class LibraryEntry(
  * in filesDir/library.json and is rewritten only when a document is added or opened.
  * Per-document RESUME positions live in SharedPreferences (keyed per URI) so the
  * frequent position writes during playback are cheap per-key updates, not full-
- * catalog rewrites, and can be flushed synchronously on exit
- *. Dependency-free (org.json) to keep the build simple and F-Droid-clean.
+ * catalog rewrites, and can be flushed synchronously on exit.
+ * Dependency-free (org.json) to keep the build simple and F-Droid-clean.
  */
 class LibraryStore(context: Context) {
 

@@ -10,6 +10,8 @@ import app.lector.core.Document
 import app.lector.core.Segmenter
 import app.lector.data.LibraryEntry
 import app.lector.data.LibraryStore
+import app.lector.data.LibrarySort
+import app.lector.data.LibraryView
 import app.lector.io.DocumentImporter
 import app.lector.io.ImportResult
 import app.lector.speech.EngineStatus
@@ -46,8 +48,13 @@ data class ReaderUiState(
     val busy: Boolean = false,
     val importError: String? = null,
     val sleepMinutes: Int = 0, // 0 = off
+    val librarySort: LibrarySort = LibrarySort.TITLE,
+    val libraryQuery: String = "",
 ) {
     val engineReady: Boolean get() = engineStatus == EngineStatus.READY
+
+    /** The Library list as shown: searched, then sorted by the user's choice. */
+    val shownLibrary: List<LibraryEntry> get() = LibraryView.arrange(library, librarySort, libraryQuery)
 }
 
 class ReaderViewModel(
@@ -68,6 +75,7 @@ class ReaderViewModel(
         ReaderUiState(
             currentSentence = savedState[KEY_SENTENCE] ?: 0,
             speed = prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(MIN_SPEED, MAX_SPEED),
+            librarySort = LibrarySort.fromSaved(prefs.getString(KEY_LIBRARY_SORT, null)),
         ),
     )
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
@@ -247,6 +255,16 @@ class ReaderViewModel(
 
     fun skip(delta: Int) = seekTo(_uiState.value.currentSentence + delta)
 
+    /** Library sort is remembered across launches; the search text is not (it is a quick filter). */
+    fun setLibrarySort(sort: LibrarySort) {
+        _uiState.update { it.copy(librarySort = sort) }
+        prefs.edit().putString(KEY_LIBRARY_SORT, sort.name).apply()
+    }
+
+    fun setLibraryQuery(query: String) {
+        _uiState.update { it.copy(libraryQuery = query) }
+    }
+
     fun setSpeed(speed: Float) {
         val state = _uiState.value
         _uiState.update { it.copy(speed = speed) }
@@ -291,6 +309,7 @@ class ReaderViewModel(
         const val KEY_SENTENCE = "lector.currentSentence"
         const val RESUME_STEP = 10
         const val KEY_SPEED = "lector.speed"
+        const val KEY_LIBRARY_SORT = "lector.librarySort"
         // Clamp a stored value so a corrupt/edited pref can't produce silent or absurd speech.
         const val MIN_SPEED = 0.5f
         const val MAX_SPEED = 3.0f
