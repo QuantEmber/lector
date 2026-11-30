@@ -43,8 +43,8 @@ android {
         applicationId = "io.github.quantember.lector"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.6.5"
+        versionCode = 21
+        versionName = "0.6.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
