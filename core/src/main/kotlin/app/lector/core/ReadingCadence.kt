@@ -7,7 +7,7 @@ package app.lector.core
  * with the highlight.
  *
  * ── OPERATOR-TUNABLE (learning-mode decision) ────────────────────────────────
- * Brian: these defaults are my first estimate. When you user-test v0.1, tune
+ * These defaults are a first estimate. Tune
  * them by feel — the right values are a product judgment, not a technical one:
  *   - interSentencePauseMs: too short = breathless; too long = loses momentum.
  *   - paragraphPauseMs: should feel like a reader taking a breath at a break.

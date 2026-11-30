@@ -23,14 +23,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * [SpeechEngine] backed by Android's system TextToSpeech (ADR-003 compat path).
+ * [SpeechEngine] backed by Android's system TextToSpeech.
  *
  * Each sentence is queued as its own utterance ("s:<gen>:<index>") separated by
  * cadence silences, so progress callbacks drive sentence-level highlighting even
  * on engines that never call onRangeStart. Engines that do (Google TTS,
  * SherpaTTS) get word-level karaoke for free.
  *
- * Robustness (DNA Zipper v0.1):
+ * Robustness:
  *  - Generation token in every utterance id (W1): callbacks from a superseded
  *    speak() are dropped, so a straggling onDone can't stomp fresh state.
  *  - Audio focus + ACTION_AUDIO_BECOMING_NOISY (E4): we duck out of others'
@@ -253,7 +253,7 @@ class SystemTtsEngine(
         data class Raw(val engineName: String, val localeTag: String, val base: String, val language: String)
         val raws = voices.asSequence()
             .filter { it.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
-            .filter { !it.isNetworkConnectionRequired } // offline-first (ADR-003)
+            .filter { !it.isNetworkConnectionRequired } // offline-first
             .map { voice ->
                 val loc = voice.locale
                 val place = loc.displayCountry.ifBlank { "" }

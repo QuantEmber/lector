@@ -13,7 +13,7 @@ import java.util.Locale
  * Why each step exists:
  *  - BreakIterator (UAX-29) is the strong baseline, but it breaks on ". " +
  *    capital, over-splitting "Dr. Smith" / "5 p.m. sharp" into audible stutters.
- *  - The merge step repairs the common cases (DNA Zipper C2): TITLE abbreviations
+ *  - The merge step repairs the common cases: TITLE abbreviations
  *    (Dr., Mr.…) always attach to the following name; CONDITIONAL abbreviations
  *    (etc., p.m., no.…) attach only when the next fragment continues the sentence
  *    (starts lowercase or with a digit). Merges are length-capped so a run of
@@ -21,7 +21,7 @@ import java.util.Locale
  *  - The hard-split step guarantees no sentence exceeds [maxSpeakChars]. Android
  *    TextToSpeech silently rejects text longer than getMaxSpeechInputLength()
  *    (4000) — an unpunctuated paste would otherwise be dropped without a sound
- *    (DNA Zipper C1).
+ *.
  */
 class Segmenter(
     private val locale: Locale = Locale.getDefault(),

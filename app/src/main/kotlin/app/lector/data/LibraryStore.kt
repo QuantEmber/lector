@@ -32,8 +32,8 @@ data class LibraryEntry(
  * in filesDir/library.json and is rewritten only when a document is added or opened.
  * Per-document RESUME positions live in SharedPreferences (keyed per URI) so the
  * frequent position writes during playback are cheap per-key updates, not full-
- * catalog rewrites (DNA Zipper v0.3 F4), and can be flushed synchronously on exit
- * (F3). Dependency-free (org.json) to keep the build simple and F-Droid-clean.
+ * catalog rewrites, and can be flushed synchronously on exit
+ *. Dependency-free (org.json) to keep the build simple and F-Droid-clean.
  */
 class LibraryStore(context: Context) {
 
@@ -47,7 +47,7 @@ class LibraryStore(context: Context) {
     val entries: StateFlow<List<LibraryEntry>> = _entries.asStateFlow()
 
     /** Load persisted catalog into memory. Mutations await this so an early open can't
-     *  run against an empty list or be clobbered when load() lands late (F2). */
+     *  run against an empty list or be clobbered when load() lands late. */
     suspend fun load() {
         mutex.withLock {
             if (ready.isCompleted) return
@@ -102,7 +102,7 @@ class LibraryStore(context: Context) {
         }
     }
 
-    /** Cheap per-URI resume write. [flush] uses commit() for the on-exit save (F3). */
+    /** Cheap per-URI resume write. [flush] uses commit() for the on-exit save. */
     fun saveResume(uri: String, sentenceIndex: Int, flush: Boolean = false) {
         val editor = prefs.edit().putInt(resumeKey(uri), sentenceIndex)
         if (flush) editor.commit() else editor.apply()

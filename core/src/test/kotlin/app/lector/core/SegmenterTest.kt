@@ -50,7 +50,7 @@ class SegmenterTest {
 
     @Test
     fun `sentence-ending capital letter is not swallowed by the next`() {
-        // Regression guard (DNA Zipper C2): no single-initial over-merge.
+        // Regression guard: no single-initial over-merge.
         val doc = segmenter.segment("My favorite grade is A. It feels great.")
         assertEquals(2, doc.sentences.size)
         assertEquals("It feels great.", doc.sentences[1].text)

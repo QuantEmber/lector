@@ -38,8 +38,8 @@ android {
     }
 
     defaultConfig {
-        // L-GATE-2 (2026-07-05): F-Droid-safe id derived from quantember.github.io
-        // (Brian's domain). Code namespace stays app.lector. Permanent once published.
+        // F-Droid-safe id derived from quantember.github.io.
+        // Code namespace stays app.lector. Permanent once published.
         applicationId = "io.github.quantember.lector"
         minSdk = 26
         targetSdk = 35
@@ -71,7 +71,7 @@ android {
     buildFeatures { compose = true }
 }
 
-// FOSS-clean constraint (ADR-003): no Play Services, no Firebase, no billing,
+// FOSS-clean constraint: no Play Services, no Firebase, no billing,
 // no analytics — in ANY flavor. Additions here must pass F-Droid inclusion.
 dependencies {
     implementation(project(":core"))

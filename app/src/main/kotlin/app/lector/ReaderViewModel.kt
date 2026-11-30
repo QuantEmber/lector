@@ -158,7 +158,7 @@ class ReaderViewModel(
                     val doc = result.doc
                     val key = uri.toString()
                     currentUri = key
-                    importer.rememberFile(uri) // survive reboot in Recents (F1)
+                    importer.rememberFile(uri) // survive reboot in Recents
                     library.markOpened(key, doc.title, doc.format, System.currentTimeMillis())
                     setText(doc.text, doc.title, startSentence = library.resumeFor(key))
                 }
@@ -282,7 +282,7 @@ class ReaderViewModel(
     }
 
     override fun onCleared() {
-        // flush=true (commit) because viewModelScope is already cancelled here (F3).
+        // flush=true (commit) because viewModelScope is already cancelled here.
         persistResumeNow(_uiState.value.currentSentence, flush = true)
         engine.shutdown()
     }

@@ -26,7 +26,7 @@ data class VoiceOption(
 )
 
 /**
- * Engine abstraction (ADR-003): SystemTtsEngine today, embedded sherpa-onnx
+ * Engine abstraction: SystemTtsEngine today, embedded sherpa-onnx
  * tomorrow — the reader must not care which is speaking.
  */
 interface SpeechEngine {

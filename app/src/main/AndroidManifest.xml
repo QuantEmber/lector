@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Lector requests NO permissions. Zero network, zero storage, zero telemetry.
-         Files/folders come through SAF; TTS is the device's own engine (ADR-003). -->
+         Files/folders come through SAF; TTS is the device's own engine. -->
 
     <!-- Required on Android 11+ (targetSdk 35): without this, package-visibility
          filtering hides the system TextToSpeech engine and the app is silently
@@ -15,7 +15,7 @@
 
     <!-- Backup is OFF, and that is part of the promise above, not a detail.
          allowBackup defaults to TRUE: leaving it unset (or set true, as it was until
-         v0.7.3) hands the library catalog, resume positions and any pasted text to
+         v0.6.4) hands the library catalog, resume positions and any pasted text to
          Android Auto Backup, which uploads them to the user's Google Drive. An app
          whose headline is "zero network" would have been shipping user reading history
          off-device via a platform default nobody chose. dataExtractionRules covers the
